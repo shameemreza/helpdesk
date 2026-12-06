@@ -22,6 +22,8 @@ $time = new time;
 $tickets = new tickets;
 $admin = new admin;
 
+$users->verify_cookie();
+
 if($users->signed_in()){
 	  $users->account_exists();
 	  $users->is_locked();

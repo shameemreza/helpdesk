@@ -40,7 +40,7 @@ class users extends db {
                                     $query->bindParam(':id', $res['id'], PDO::PARAM_INT);
                                     $query->execute();
                                     
-                                    setcookie('user', $res['id'], time() + 999999, '/');
+                                    setcookie('user', $res['id'], time() + 999999, '/'); setcookie('user_sig', hash_hmac('sha256', $res['id'], $res['password']), time() + 999999, '/', '', false, true);
                                     echo 'success';
                                 }
                               } else {
@@ -110,7 +110,7 @@ class users extends db {
                                               $query->execute();
                           				        }
                                       
-                                      setcookie('user', $res['id'], time() + 999999, '/');
+                                      setcookie('user', $res['id'], time() + 999999, '/'); setcookie('user_sig', hash_hmac('sha256', $res['id'], $res['password']), time() + 999999, '/', '', false, true);
                                       
                                       echo 'success';
                                       
@@ -136,6 +136,23 @@ class users extends db {
     		
     }
     
+    public function verify_cookie() {
+        if(!isset($_COOKIE['user'])) {
+            return;
+        }
+        $_link = $this->getDBH();
+        $query = $_link->prepare('SELECT `password` FROM `users` WHERE `id` = :id');
+        $query->bindParam(':id', $_COOKIE['user'], PDO::PARAM_INT);
+        $query->execute();
+        $res = $query->fetch(PDO::FETCH_ASSOC);
+        $sig = isset($_COOKIE['user_sig']) ? (string)$_COOKIE['user_sig'] : '';
+        if(!$res || !hash_equals(hash_hmac('sha256', (string)$_COOKIE['user'], $res['password']), $sig)) {
+            unset($_COOKIE['user'], $_COOKIE['user_sig']);
+            setcookie('user', '', time() - 999999, '/');
+            setcookie('user_sig', '', time() - 999999, '/');
+        }
+    }
+
     public function signed_in() {
         
         if(isset($_COOKIE['user']))
@@ -257,6 +274,7 @@ class users extends db {
             $query->bindParam(':password', $new, PDO::PARAM_STR);
             $query->bindParam(':id', $_COOKIE['user'], PDO::PARAM_INT);
             $query->execute();
+            setcookie('user_sig', hash_hmac('sha256', $_COOKIE['user'], $new), time() + 999999, '/', '', false, true);
                 
             echo 'success';
                 
